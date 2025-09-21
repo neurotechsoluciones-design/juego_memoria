@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destellos de Memoria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00ffff;
+            --neon-magenta: #ff00ff;
+            --neon-lime: #7fff00;
+            --neon-yellow: #ffff00;
+        }
+
+        /* Cambios para la responsividad */
+        html {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #0c0a1a;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(100, 100, 255, 0.2), transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(255, 100, 100, 0.2), transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(100, 255, 100, 0.2), transparent 40%);
+            min-height: 100vh;
+            background-attachment: fixed;
+        }
+
+        /* Estilo para el efecto de "glassmorphism" */
+        .glass-card {
+            background: rgba(20, 16, 48, 0.55);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Estilo base para cada celda de la cuadrícula */
+        .grid-cell {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+
+        .grid-cell.active {
+            transform: scale(1.05);
+        }
+
+        /* Animación de destello para las celdas */
+        .grid-cell.flash-cyan {
+            background-color: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan), 0 0 30px var(--neon-cyan);
+        }
+
+        .grid-cell.flash-magenta {
+            background-color: var(--neon-magenta);
+            box-shadow: 0 0 10px var(--neon-magenta), 0 0 20px var(--neon-magenta), 0 0 30px var(--neon-magenta);
+        }
+        
+        .grid-cell.flash-lime {
+            background-color: var(--neon-lime);
+            box-shadow: 0 0 10px var(--neon-lime), 0 0 20px var(--neon-lime), 0 0 30px var(--neon-lime);
+        }
+
+        .grid-cell.flash-yellow {
+            background-color: var(--neon-yellow);
+            box-shadow: 0 0 10px var(--neon-yellow), 0 0 20px var(--neon-yellow), 0 0 30px var(--neon-yellow);
+        }
+
+        /* Estilos para el botón de acción */
+        .action-button {
+            color: white;
+            background: linear-gradient(45deg, var(--neon-cyan), var(--neon-magenta));
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5), 0 0 10px rgba(255, 0, 255, 0.5);
+        }
+        
+        .action-button:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.8), 0 0 15px rgba(255, 0, 255, 0.8);
+        }
+
+        .action-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="flex justify-center items-start p-4">
+
+    <!-- [CORRECCIÓN] Se reduce aún más el tamaño máximo (max-w-xs), el padding (p-5) y tamaños de fuente para que sea más compacto en escritorio. -->
+    <div class="glass-card w-full max-w-xs rounded-2xl p-5 text-white text-center shadow-2xl">
+        <h1 class="text-2xl font-bold mb-2 tracking-widest uppercase">
+            Destellos de <span class="text-cyan-300">Memoria</span>
+        </h1>
+        <p class="text-sm text-gray-300 mb-4">Memoriza y repite la secuencia de colores.</p>
+
+        <!-- Información del juego: Nivel y Mensajes -->
+        <div class="flex justify-between items-center mb-4 px-3 py-1 bg-black/20 rounded-lg">
+            <p class="text-base">Nivel: <span id="level" class="font-bold text-lg text-lime-400">0</span></p>
+            <p id="message" class="text-base font-semibold text-yellow-300">Presiona Iniciar</p>
+        </div>
+
+        <!-- [CORRECCIÓN] Se reduce el espacio entre celdas para compactar el diseño. -->
+        <div id="game-grid" class="grid grid-cols-3 gap-2 aspect-square mb-4">
+            <!-- Las celdas se generarán con JavaScript -->
+        </div>
+
+        <!-- Botón de Iniciar / Reiniciar -->
+        <button id="start-button" class="action-button w-full py-2 rounded-lg text-lg font-bold tracking-wider uppercase">
+            Iniciar Juego
+        </button>
+
+        <!-- Mención de la marca añadida aquí -->
+        <p class="text-xs text-gray-400 mt-4">
+            Una experiencia de <span class="font-semibold text-gray-300">NeuroTech</span>
+        </p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const GRID_SIZE = 9;
+            const COLORS = ['cyan', 'magenta', 'lime', 'yellow'];
+            
+            // Elementos del DOM
+            const gameGrid = document.getElementById('game-grid');
+            const levelDisplay = document.getElementById('level');
+            const messageDisplay = document.getElementById('message');
+            const startButton = document.getElementById('start-button');
+            
+            // Estado del juego
+            let level = 0;
+            // La secuencia ahora guarda objetos con índice y color
+            let sequence = []; 
+            let playerSequence = [];
+            let isPlayerTurn = false;
+            let isGameActive = false;
+
+            // Inicialización del juego
+            const init = () => {
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('grid-cell', 'rounded-lg');
+                    cell.dataset.index = i;
+                    gameGrid.appendChild(cell);
+                }
+                startButton.addEventListener('click', startGame);
+                gameGrid.addEventListener('click', handlePlayerClick);
+            };
+
+            // Iniciar una nueva partida
+            const startGame = () => {
+                level = 0;
+                sequence = [];
+                playerSequence = [];
+                isGameActive = true;
+                startButton.disabled = true;
+                startButton.textContent = 'Concentrate...';
+                nextLevel();
+            };
+
+            // Avanzar al siguiente nivel
+            const nextLevel = () => {
+                level++;
+                levelDisplay.textContent = level;
+                playerSequence = [];
+                isPlayerTurn = false;
+                
+                // Añadir un nuevo paso a la secuencia con un color específico
+                const randomCellIndex = Math.floor(Math.random() * GRID_SIZE);
+                const randomColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+                sequence.push({ index: randomCellIndex, color: randomColor });
+                
+                updateMessage("Observa...");
+                setTimeout(() => {
+                    playSequence();
+                }, 1000);
+            };
+
+            // Reproducir la secuencia de luces
+            const playSequence = () => {
+                let delay = 0;
+                sequence.forEach((step, i) => {
+                    setTimeout(() => {
+                        // Usar el índice y el color guardados en la secuencia
+                        flashCell(step.index, step.color);
+                    }, delay);
+                    delay += 700;
+                });
+                
+                setTimeout(() => {
+                    isPlayerTurn = true;
+                    updateMessage("¡Tu turno!");
+                }, delay);
+            };
+
+            // Hacer que una celda destelle con un color específico
+            const flashCell = (index, color) => {
+                const cell = gameGrid.children[index];
+                if (!cell) return;
+                
+                const flashClass = `flash-${color}`;
+                
+                cell.classList.add(flashClass, 'active');
+                setTimeout(() => {
+                    cell.classList.remove(flashClass, 'active');
+                }, 400); // Duración del destello
+            };
+
+            // Manejar el clic del jugador en una celda
+            const handlePlayerClick = (event) => {
+                if (!isPlayerTurn || !isGameActive) return;
+
+                const clickedCell = event.target.closest('.grid-cell');
+                if (!clickedCell) return;
+
+                const index = parseInt(clickedCell.dataset.index);
+                
+                // Obtener el color correcto de la secuencia para este paso
+                const correctColor = sequence[playerSequence.length].color;
+                
+                playerSequence.push(index);
+                flashCell(index, correctColor); // Dar feedback visual con el color correcto
+                
+                checkPlayerMove();
+            };
+
+            // Comprobar el movimiento del jugador
+            const checkPlayerMove = () => {
+                const currentMoveIndex = playerSequence.length - 1;
+
+                // Comprobar si el último movimiento fue correcto (comparando el índice)
+                if (playerSequence[currentMoveIndex] !== sequence[currentMoveIndex].index) {
+                    endGame("¡Error! Secuencia incorrecta.");
+                    return;
+                }
+
+                // Comprobar si el nivel está completo
+                if (playerSequence.length === sequence.length) {
+                    if (isGameActive) {
+                       isPlayerTurn = false;
+                       updateMessage("¡Correcto!");
+                       setTimeout(nextLevel, 1500);
+                    }
+                }
+            };
+
+            // Terminar el juego
+            const endGame = (endMessage) => {
+                isGameActive = false;
+                isPlayerTurn = false;
+                updateMessage(`${endMessage} Nivel max: ${level - 1}`);
+                startButton.disabled = false;
+                startButton.textContent = 'Volver a Jugar';
+            };
+
+            // Actualizar el mensaje de estado
+            const updateMessage = (text) => {
+                messageDisplay.textContent = text;
+            };
+
+            init();
+        });
+    </script>
+</body>
+</html>
